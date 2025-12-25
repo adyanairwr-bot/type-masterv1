@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Typing Test v2</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f4f4f4;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+        #text-display {
+            background-color: white;
+            padding: 20px;
+            border-radius: 5px;
+            font-size: 18px;
+            line-height: 1.5;
+            margin-bottom: 20px;
+            border: 1px solid #ccc;
+            white-space: pre-wrap;
+        }
+        .correct {
+            color: green;
+        }
+        .incorrect {
+            color: red;
+            background-color: #ffe6e6;
+        }
+        .current {
+            background-color: #ffff99;
+        }
+        #input-field {
+            width: 100%;
+            height: 100px;
+            font-size: 16px;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        #stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            padding: 10px;
+            background-color: #e9ecef;
+            border-radius: 5px;
+        }
+        #stats p {
+            margin: 0;
+            font-size: 18px;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            margin-right: 10px;
+            cursor: pointer;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        #reset-btn {
+            background-color: #f44336;
+        }
+        #reset-btn:hover {
+            background-color: #da190b;
+        }
+    </style>
+</head>
+<body>
+    <h1>Typing Test v2</h1>
+    <div id="text-display"></div>
+    <textarea id="input-field" placeholder="Start typing here..." disabled></textarea>
+    <div id="stats">
+        <p>WPM: <span id="wpm">0</span></p>
+        <p>Accuracy: <span id="accuracy">100%</span></p>
+        <p>Time: <span id="time">0.00s</span></p>
+        <p>Progress: <span id="progress">0%</span></p>
+    </div>
+    <button id="start-btn">Start Test</button>
+    <button id="reset-btn">Reset</button>
+
+    <script>
+        const texts = [
+            "The quick brown fox jumps over the lazy dog. This pangram contains every letter of the alphabet at least once.",
+            "In a hole in the ground there lived a hobbit. Not a nasty, dirty, wet hole, filled with the ends of worms and an oozy smell.",
+            "It was the best of times, it was the worst of times, it was the age of wisdom, it was the age of foolishness.",
+            "To be or not to be, that is the question. Whether 'tis nobler in the mind to suffer the slings and arrows of outrageous fortune.",
+            "All happy families are alike; each unhappy family is unhappy in its own way. This is the opening line of Anna Karenina."
+        ];
+
+        let originalText = '';
+        let startTime = 0;
+        let timerStarted = false;
+        let timer = null;
+
+        const textDisplay = document.getElementById('text-display');
+        const inputField = document.getElementById('input-field');
+        const startBtn = document.getElementById('start-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const wpmSpan = document.getElementById('wpm');
+        const accuracySpan = document.getElementById('accuracy');
+        const timeSpan = document.getElementById('time');
+        const progressSpan = document.getElementById('progress');
+
+        function generateRandomText() {
+            const randomIndex = Math.floor(Math.random() * texts.length);
+            originalText = texts[randomIndex];
+            renderText();
+        }
+
+        function renderText() {
+            const typed = inputField.value;
+            let html = '';
+            for (let i = 0; i < originalText.length; i++) {
+                let className = '';
+                if (i < typed.length) {
+                    if (typed[i] === originalText[i]) {
+                        className = 'correct';
+                    } else {
+                        className = 'incorrect';
+                    }
+                } else if (i === typed.length) {
+                    className = 'current';
+                }
+                html += `<span class="${className}">${originalText[i]}</span>`;
+            }
+            textDisplay.innerHTML = html;
+        }
+
+        function startTest() {
+            generateRandomText();
+            inputField.value = '';
+            inputField.disabled = false;
+            inputField.focus();
+            startTime = Date.now();
+            timerStarted = true;
+            timer = setInterval(updateStats, 100);
+            startBtn.textContent = 'Restart Test';
+        }
+
+        function resetTest() {
+            clearInterval(timer);
+            textDisplay.innerHTML = '';
+            inputField.value = '';
+            inputField.disabled = true;
+            wpmSpan.textContent = '0';
+            accuracySpan.textContent = '100%';
+            timeSpan.textContent = '0.00s';
+            progressSpan.textContent = '0%';
+            timerStarted = false;
+            startBtn.textContent = 'Start Test';
+        }
+
+        function updateStats() {
+            if (!timerStarted) return;
+            const currentTime = Date.now();
+            const timeElapsed = (currentTime - startTime) / 1000;
+            const typedText = inputField.value;
+            let correctChars = 0;
+            for (let i = 0; i < typedText.length; i++) {
+                if (typedText[i] === originalText[i]) {
+                    correctChars++;
+                }
+            }
+            const accuracy = typedText.length > 0 ? Math.round((correctChars / typedText.length) * 100) : 100;
+            const wpm = timeElapsed > 0 ? Math.round((correctChars / 5) / (timeElapsed / 60)) : 0;
+            const progress = Math.round((typedText.length / originalText.length) * 100);
+
+            timeSpan.textContent = timeElapsed.toFixed(2) + 's';
+            wpmSpan.textContent = wpm;
+            accuracySpan.textContent = accuracy + '%';
+            progressSpan.textContent = progress + '%';
+        }
+
+        function checkTyping() {
+            renderText();
+            if (inputField.value === originalText) {
+                clearInterval(timer);
+                inputField.disabled = true;
+                alert('Test completed! Final WPM: ' + wpmSpan.textContent + ', Accuracy: ' + accuracySpan.textContent);
+            }
+        }
+
+        startBtn.addEventListener('click', startTest);
+        resetBtn.addEventListener('click', resetTest);
+        inputField.addEventListener('input', checkTyping);
+    </script>
+</body>
+</html>
